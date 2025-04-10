@@ -785,10 +785,37 @@ void ghostty_inspector_key(ghostty_inspector_t,
                            ghostty_input_mods_e);
 void ghostty_inspector_text(ghostty_inspector_t, const char*);
 
+// チャットパネルのためのC API
+typedef void* ghostty_chat_t;
+ghostty_chat_t ghostty_surface_chat(ghostty_surface_t);
+void ghostty_chat_free(ghostty_surface_t);
+void ghostty_chat_set_focus(ghostty_chat_t, bool);
+void ghostty_chat_set_content_scale(ghostty_chat_t, double, double);
+void ghostty_chat_set_size(ghostty_chat_t, uint32_t, uint32_t);
+void ghostty_chat_key(ghostty_chat_t,
+                      ghostty_input_action_e,
+                      ghostty_input_key_e,
+                      ghostty_input_mods_e);
+void ghostty_chat_text(ghostty_chat_t, const char*);
+void ghostty_chat_mouse_button(ghostty_chat_t,
+                              ghostty_input_mouse_state_e,
+                              ghostty_input_mouse_button_e,
+                              ghostty_input_mods_e);
+void ghostty_chat_mouse_pos(ghostty_chat_t, double, double);
+void ghostty_chat_mouse_scroll(ghostty_chat_t,
+                              double,
+                              double,
+                              ghostty_input_scroll_mods_t);
+
 #ifdef __APPLE__
 bool ghostty_inspector_metal_init(ghostty_inspector_t, void*);
 void ghostty_inspector_metal_render(ghostty_inspector_t, void*, void*);
 bool ghostty_inspector_metal_shutdown(ghostty_inspector_t);
+
+// チャットパネルのMetal描画API
+bool ghostty_chat_metal_init(ghostty_chat_t, void*);
+void ghostty_chat_metal_render(ghostty_chat_t, void*, void*);
+bool ghostty_chat_metal_shutdown(ghostty_chat_t);
 #endif
 
 // APIs I'd like to get rid of eventually but are still needed for now.

@@ -394,6 +394,15 @@ pub const Action = union(enum) {
     ///   keybind = cmd+i=inspector:toggle
     inspector: InspectorMode,
 
+    /// Control the chat panel visibility.
+    ///
+    /// Arguments:
+    ///   - toggle, show, hide
+    ///
+    /// Example: Toggle chat panel visibility
+    ///   keybind = cmd+k=chat:toggle
+    chat: ChatMode,
+
     /// Open the configuration file in the default OS editor. If your default OS
     /// editor isn't configured then this will fail. Currently, any failures to
     /// open the configuration will show up only in the logs.
@@ -614,6 +623,12 @@ pub const Action = union(enum) {
 
     // Extern because it is used in the embedded runtime ABI.
     pub const InspectorMode = enum {
+        toggle,
+        show,
+        hide,
+    };
+
+    pub const ChatMode = enum {
         toggle,
         show,
         hide,

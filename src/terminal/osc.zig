@@ -277,6 +277,10 @@ pub const Parser = struct {
     //       won't work if their parameters are larger than fit in the buffer.
     const MAX_BUF = 2048;
 
+    // Maximum length of a single OSC command when using dynamic allocation.
+    // This is to prevent memory exhaustion from malicious input.
+    const MAX_DYNAMIC_BUF = 65536;
+
     pub const State = enum {
         empty,
         invalid,
@@ -1133,24 +1137,20 @@ pub const Parser = struct {
     }
 
     fn prepAllocableString(self: *Parser) void {
-        assert(self.buf_dynamic == null);
-
-        // We need an allocator. If we don't have an allocator, we
-        // pretend we're just a fixed buffer string and hope we fit!
-        const alloc = self.alloc orelse {
-            self.state = .string;
+        if (self.alloc == null) {
+            log.warn("OSC command requires an allocator, but none was provided", .{});
+            self.state = .invalid;
             return;
-        };
+        }
 
-        // Allocate our dynamic buffer
-        const list = alloc.create(std.ArrayListUnmanaged(u8)) catch {
-            self.state = .string;
-            return;
-        };
-        list.* = .{};
-
-        self.buf_dynamic = list;
-        self.state = .allocable_string;
+        if (self.buf_dynamic == null) {
+            self.buf_dynamic = self.alloc.?.create(std.ArrayListUnmanaged(u8)) catch |err| {
+                log.warn("failed to allocate dynamic buffer: {}", .{err});
+                self.state = .invalid;
+                return;
+            };
+            self.buf_dynamic.?.* = std.ArrayListUnmanaged(u8){};
+        }
     }
 
     fn endHyperlink(self: *Parser) void {
@@ -1322,8 +1322,14 @@ pub const Parser = struct {
     }
 
     fn endAllocableString(self: *Parser) void {
-        const list = self.buf_dynamic.?;
-        self.temp_state.str.* = list.items;
+        if (self.buf_dynamic) |list| {
+            if (list.items.len > MAX_DYNAMIC_BUF) {
+                log.warn("OSC command too long (> {d} bytes), ignoring", .{MAX_DYNAMIC_BUF});
+                self.state = .invalid;
+                return;
+            }
+            self.temp_state.str.* = list.items;
+        }
     }
 
     /// End the sequence and return the command, if any. If the return value

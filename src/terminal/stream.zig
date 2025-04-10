@@ -1322,7 +1322,7 @@ pub fn Stream(comptime Handler: type) type {
                                     input.params.len == 3) and
                                     // we only support window title
                                     (input.params[1] == 0 or
-                                        input.params[1] == 2))
+                                    input.params[1] == 2))
                                 {
                                     // push/pop title
                                     if (@hasDecl(T, "pushPopTitle")) {
@@ -1578,6 +1578,10 @@ pub fn Stream(comptime Handler: type) type {
 
                 .kitty_color_protocol => |v| {
                     if (@hasDecl(T, "sendKittyColorReport")) {
+                        if (v.list.items.len > 32) {
+                            log.warn("kitty color protocol list too long (> 32 items), ignoring", .{});
+                            return;
+                        }
                         try self.handler.sendKittyColorReport(v);
                         return;
                     } else log.warn("unimplemented OSC callback: {}", .{cmd});
@@ -1592,6 +1596,10 @@ pub fn Stream(comptime Handler: type) type {
 
                 .hyperlink_start => |v| {
                     if (@hasDecl(T, "startHyperlink")) {
+                        if (v.uri.len > 4096) {
+                            log.warn("hyperlink URI too long (> 4096 bytes), ignoring", .{});
+                            return;
+                        }
                         try self.handler.startHyperlink(v.uri, v.id);
                         return;
                     } else log.warn("unimplemented OSC callback: {}", .{cmd});

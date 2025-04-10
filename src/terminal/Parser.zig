@@ -962,3 +962,56 @@ test "dcs: params" {
         try testing.expectEqual('p', hook.final);
     }
 }
+
+fn csiDispatch(self: *Parser, csi: Action.CSI) !void {
+    switch (csi.final) {
+        'A' => try self.cursorUp(csi),
+        'B' => try self.cursorDown(csi),
+        'C' => try self.cursorForward(csi),
+        'D' => try self.cursorBackward(csi),
+        'E' => try self.cursorNextLine(csi),
+        'F' => try self.cursorPreviousLine(csi),
+        'G' => try self.cursorHorizontalAbsolute(csi),
+        'H' => try self.cursorPosition(csi),
+        'J' => try self.eraseInDisplay(csi),
+        'K' => try self.eraseInLine(csi),
+        'L' => try self.insertLines(csi),
+        'M' => try self.deleteLines(csi),
+        'P' => try self.deleteCharacters(csi),
+        'S' => try self.scrollUp(csi),
+        'T' => try self.scrollDown(csi),
+        'X' => try self.eraseCharacters(csi),
+        'Z' => try self.cursorBackwardTab(csi),
+        'b' => try self.repeatPrecedingCharacter(csi),
+        'c' => try self.sendDeviceAttributes(csi),
+        'd' => try self.cursorVerticalAbsolute(csi),
+        'f' => try self.cursorPosition(csi),
+        'g' => try self.tabClear(csi),
+        'h' => try self.setMode(csi),
+        'l' => try self.resetMode(csi),
+        'm' => try self.selectGraphicRendition(csi),
+        'n' => try self.deviceStatusReport(csi),
+        'q' => try self.setCursorStyle(csi),
+        'r' => try self.setScrollRegion(csi),
+        's' => try self.saveCursorPosition(csi),
+        'u' => try self.restoreCursorPosition(csi),
+        't' => try self.windowManipulation(csi),
+        'v' => try self.setVerticalScrollRegion(csi),
+        'w' => try self.setHorizontalScrollRegion(csi),
+        'x' => try self.requestTerminalParameters(csi),
+        'y' => try self.requestTerminalParameters(csi),
+        'z' => try self.requestTerminalParameters(csi),
+        '?' => {
+            if (csi.intermediates.len == 0) {
+                log.warn("ignoring unimplemented CSI ? with no intermediates", .{});
+                return;
+            }
+            switch (csi.intermediates[0]) {
+                'h' => try self.setMode(csi),
+                'l' => try self.resetMode(csi),
+                else => log.warn("ignoring unimplemented CSI ? with intermediate: {c}", .{csi.intermediates[0]}),
+            }
+        },
+        else => log.warn("ignoring unimplemented CSI: {c}", .{csi.final}),
+    }
+}
